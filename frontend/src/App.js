@@ -98,8 +98,6 @@ function App() {
     paymentElement = <ProtectedRoute element={<Loader />} />;
   }
 
-  window.addEventListener("contextmenu", (e) => e.preventDefault());
-
   return (
     <Fragment>
       <Header />
