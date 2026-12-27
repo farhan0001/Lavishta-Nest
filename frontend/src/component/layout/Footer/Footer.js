@@ -17,7 +17,7 @@ const Footer = () => {
       <div className='midFooter'>
         <h1>LAVISHTA</h1>
         <p id='comp-p'>Ease Your Way of Shopping</p>
-        <p>Copyrights 2024 &copy; LAVISHTA</p>
+        <p>Copyrights {new Date().getFullYear()} &copy; LAVISHTA</p>
       </div>
       <div className='rightFooter'>
         <h4>Follow us</h4>
