@@ -60,11 +60,9 @@ The application follows a **3-tier architecture**:
     JWT_SECRET=your_jwt_secret
     JWT_EXPIRE=custom_time
     COOKIE_EXPIRE=custom_time
-    SMPT_MAIL=your_smpt_email
-    SMPT_PASSWORD=your_smpt_password
-    SMPT_SERVICE=gmail
-    SMPT_HOST=smtp.gmail.com
-    SMPT_PORT=465
+    SMPT_MAIL=your_verified_brevo_sender_email
+    BREVO_API_KEY=your_brevo_api_key
+    MAIL_FROM_NAME=Lavishta
     CLOUDINARY_NAME=your_cloudinary_name
     CLOUDINARY_API_KEY=your_cloudinary_api_key
     CLOUDINARY_API_SECRET=your_cloudinary_api_secret
