@@ -2,7 +2,7 @@ import './App.css';
 import Header from "./component/layout/Header/Header";
 import { Route, Routes } from 'react-router-dom';
 import WebFont from "webfontloader";
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { Fragment, useEffect, useMemo, useState } from 'react';
 import Footer from './component/layout/Footer/Footer';
 import Home from "./component/Home/Home";
 import ProductDetails from "./component/Product/ProductDetails";
@@ -41,22 +41,14 @@ import ProductReviews from './component/Admin/ProductReviews';
 import About from './component/layout/About/About';
 import Contact from './component/layout/Contact/Contact';
 import NotFound from './component/layout/Not Found/NotFound';
+import Loader from './component/layout/Loader/Loader';
 
 function App() {
 
   const { isAuthenticated, user } = useSelector(state => state.user);
 
   const [stripeApiKey, setStripeApiKey] = useState("");
-
-  async function getStripeApiKey() {
-    try {
-      const { data } = await axios.get(`${process.env.REACT_APP_BACKEND_URI}/api/v1/stripeapikey`, { withCredentials: true });
-      setStripeApiKey(data.stripeApiKey);
-    }
-    catch (error) {
-      console.log(error.response.data.message);
-    }
-  }
+  const [stripeKeyError, setStripeKeyError] = useState(false);
 
   useEffect(() => {
     WebFont.load({
@@ -66,11 +58,45 @@ function App() {
     });
 
     store.dispatch(loadUser());
-    getStripeApiKey();
-
   }, []);
 
-  window.addEventListener("contextmenu", (e) => e.preventDefault());
+  // The key endpoint requires login, so fetch it whenever the user becomes
+  // authenticated (including logging in mid-visit), not only on first load.
+  useEffect(() => {
+    if (!isAuthenticated || stripeApiKey) return;
+
+    let cancelled = false;
+    setStripeKeyError(false);
+    axios.get(`${process.env.REACT_APP_BACKEND_URI}/api/v1/stripeapikey`, { withCredentials: true })
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data.stripeApiKey) {
+          setStripeApiKey(data.stripeApiKey);
+        } else {
+          console.log("Stripe API key is not configured on the server");
+          setStripeKeyError(true);
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.log(error.response?.data?.message || error.message);
+        setStripeKeyError(true);
+      });
+
+    return () => { cancelled = true; };
+  }, [isAuthenticated, stripeApiKey]);
+
+  // loadStripe must be called once per key, not on every render.
+  const stripePromise = useMemo(() => (stripeApiKey ? loadStripe(stripeApiKey) : null), [stripeApiKey]);
+
+  let paymentElement;
+  if (stripePromise) {
+    paymentElement = <Elements stripe={stripePromise}><ProtectedRoute element={<Payment />} /></Elements>;
+  } else if (stripeKeyError) {
+    paymentElement = <ProtectedRoute element={<div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "2vmax", textAlign: "center" }}>Payment is unavailable right now. Please try again later.</div>} />;
+  } else {
+    paymentElement = <ProtectedRoute element={<Loader />} />;
+  }
 
   return (
     <Fragment>
@@ -93,11 +119,7 @@ function App() {
         <Route exact path='/Cart' element={<Cart />} />
         <Route exact path='/shipping' element={<ProtectedRoute element={<Shipping />} />} />
         <Route exact path='/order/confirm' element={<ProtectedRoute element={<ConfirmOrder />} />} />
-        {
-          stripeApiKey && (
-            <Route exact path='/process/payment' element={<Elements stripe={loadStripe(stripeApiKey)}><ProtectedRoute element={<Payment />} /></Elements>} />
-          )
-        }
+        <Route exact path='/process/payment' element={paymentElement} />
         <Route excat path='/success' element={<ProtectedRoute element={<OrderSuccess />} />} />
         <Route excat path='/orders' element={<ProtectedRoute element={<MyOrders />} />} />
         <Route excat path='/order/:id' element={<ProtectedRoute element={<OrderDetails />} />} />
@@ -110,7 +132,7 @@ function App() {
         <Route excat path='/admin/users' element={<ProtectedRoute isAdmin={true} element={<UsersList />} />} />
         <Route excat path='/admin/user/:id' element={<ProtectedRoute isAdmin={true} element={<UpdateUser />} />} />
         <Route excat path='/admin/reviews' element={<ProtectedRoute isAdmin={true} element={<ProductReviews />} />} />
-        <Route exact path='*' element={window.location.pathname === "/process/payment" ? null : <NotFound />} />
+        <Route exact path='*' element={<NotFound />} />
       </Routes>
       <Footer />
     </Fragment>
