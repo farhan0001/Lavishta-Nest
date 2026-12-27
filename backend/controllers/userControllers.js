@@ -1,7 +1,7 @@
 const ErrorHandler = require("../utils/errorhandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const User = require("../models/userModel");
-const { sendToken } = require("../utils/jwtToken");
+const { sendToken, authCookieOptions } = require("../utils/jwtToken");
 const sendEmail = require("../utils/sendEmail");
 const crypto = require("crypto");
 const cloudinary = require("cloudinary");
@@ -58,8 +58,8 @@ exports.loginUser = catchAsyncErrors(async (req, res, next) => {
 exports.logoutUser = catchAsyncErrors(async (req, res, next) => {
 
     res.cookie("token", null, {
-        expires: new Date(Date.now()),
-        httpOnly: true
+        ...authCookieOptions(),
+        expires: new Date(Date.now())
     })
 
     res.status(200).json({
